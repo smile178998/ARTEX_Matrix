@@ -188,7 +188,10 @@ RUN pip install --no-cache-dir --break-system-packages \
       elasticsearch==8.17.1 \
       google-cloud-storage==2.19.0 \
       reportlab==4.2.5 \
-      inql==5.0.1
+      inql==5.0.1 \
+      ghauri==1.3.5 \
+      commix==3.9 \
+      weevely==4.0.1
 # jwt_tool: JWT attack tool (not on PyPI, install from source)
 RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/jwt_tool \
     && pip install --no-cache-dir --break-system-packages -r /opt/jwt_tool/requirements.txt \
