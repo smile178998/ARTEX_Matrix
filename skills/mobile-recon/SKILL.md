@@ -35,6 +35,27 @@ cat target_decompiled/AndroidManifest.xml | grep -E "package|versionName|permiss
 grep -E "READ_CONTACTS|READ_SMS|READ_CALL_LOG|ACCESS_FINE_LOCATION|CAMERA|READ_EXTERNAL_STORAGE" target_decompiled/AndroidManifest.xml
 ```
 
+## Phase 1b: jadx — decompile APK to readable Java source
+
+```bash
+# jadx gives far more readable output than apktool's smali code
+# apktool (Phase 1) is for manifest/resources; jadx is for logic/secrets
+
+jadx target.apk -d target_java/ --threads-count 4 2>/dev/null
+echo "Decompiled Java files: $(find target_java/ -name '*.java' | wc -l)"
+
+# Browse the source
+ls target_java/sources/
+# Find main application package
+find target_java/sources/ -name "*.java" | head -20
+
+# jadx also decompiles to a directory structure matching the package
+# Sources are in: target_java/sources/<package-name>/
+
+# Check for obfuscation (if class names are single letters → obfuscated)
+find target_java/sources/ -name "*.java" | head -5 | xargs head -3 2>/dev/null
+```
+
 ## Phase 2: Hardcoded secret discovery
 
 ```bash
@@ -183,12 +204,12 @@ grep -E "apiKey|secretKey|baseUrl|endpoint|password|token" bundle_pretty.js | he
 
 | Tool | Use | Notes |
 |------|-----|-------|
-| apktool | APK decompilation to smali + resources | `apt install apktool` |
-| jadx | APK → Java source decompilation (readable) | `apt install jadx` |
-| trufflehog | Automated secret scanning in decompiled code | Available in image |
-| strings | Binary string extraction | Always available |
+| apktool | APK decompilation to smali + resources + AndroidManifest.xml | Available in image |
+| jadx | APK → readable Java source for secret hunting | Available after rebuild |
+| trufflehog | Automated secret scanning across decompiled source tree | Available in image |
+| strings | Binary string extraction for IPA/native lib analysis | Always available |
 | sqlite3 | Embedded database analysis | Always available |
-| grep | Pattern-based secret search | Always available |
+| grep | Pattern-based secret search in source files | Always available |
 
 ## Completion self-check
 

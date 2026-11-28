@@ -227,15 +227,48 @@ for thumb in "${THUMB_URLS[@]}"; do
 done
 ```
 
+## Phase 8: pdfinfo and reportlab — deeper PDF metadata testing
+
+```bash
+# pdfinfo (poppler-utils) gives cleaner PDF metadata output than exiftool
+pdfinfo test_upload.pdf
+# Output: Title, Author, Creator, Producer, CreationDate, ModDate, etc.
+
+# After uploading and downloading:
+pdfinfo downloaded.pdf
+# Check if Author, Creator, Producer fields survived the platform's processing
+
+# Create a richer test PDF using reportlab (Python)
+python3 - << 'PYEOF'
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import letter
+
+c = canvas.Canvas("/tmp/test_meta.pdf", pagesize=letter)
+c.setAuthor("John Doe - TestCompany HQ")
+c.setTitle("Employee Personal Records Export")
+c.setSubject("Confidential PII Data")
+c.setCreator("HR System v2.4 - Internal Tool")
+c.setKeywords("ssn, national_id, dob, address, phone")
+c.drawString(100, 750, "PII metadata test file for bug bounty")
+c.save()
+print("Test PDF with rich metadata created: /tmp/test_meta.pdf")
+PYEOF
+
+pdfinfo /tmp/test_meta.pdf
+# Then upload /tmp/test_meta.pdf and check if pdfinfo on downloaded shows the fields
+```
+
 ## Tools
 
 | Tool | Use | Notes |
 |------|-----|-------|
-| exiftool | EXIF read/write for all file types | `apt install libimage-exiftool-perl` |
+| exiftool | EXIF read/write for all file types (images, PDF, Office) | Available in image |
+| pdfinfo | PDF metadata extraction (poppler-utils) | Available after rebuild |
+| xmllint | Extract/format Office document XML metadata | Available after rebuild |
 | curl | File upload and download | Always available |
-| python3 + python-docx | DOCX metadata embedding | `pip install python-docx` |
-| unzip + xmllint | Office document metadata extraction | Available in image |
-| ImageMagick (convert) | Test image creation | `apt install imagemagick` |
+| python3 + python-docx | DOCX metadata embedding | Available in image |
+| python3 + reportlab | Test PDF creation with rich author/company metadata | Available after rebuild |
+| ImageMagick (convert) | Test image creation for EXIF embedding | Available in image |
 
 ## Completion self-check
 

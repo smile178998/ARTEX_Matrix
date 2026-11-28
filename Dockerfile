@@ -168,7 +168,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       python3-impacket python3-paramiko python3-scapy rpcbind sqlite3 xxd \
       hashcat hydra john ncrack openssh-client ssh-audit sshpass \
       libimage-exiftool-perl default-jre-headless apktool \
-      imagemagick binutils file \
+      imagemagick binutils file libxml2-utils poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 # Python packages needed by agent-generated scripts
 RUN pip install --no-cache-dir --break-system-packages \
@@ -186,12 +186,22 @@ RUN pip install --no-cache-dir --break-system-packages \
       arjun==2.2.1 \
       boto3==1.35.99 \
       elasticsearch==8.17.1 \
-      google-cloud-storage==2.19.0
+      google-cloud-storage==2.19.0 \
+      reportlab==4.2.5 \
+      inql==5.0.1
 # jwt_tool: JWT attack tool (not on PyPI, install from source)
 RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/jwt_tool \
     && pip install --no-cache-dir --break-system-packages -r /opt/jwt_tool/requirements.txt \
     && ln -s /opt/jwt_tool/jwt_tool.py /usr/local/bin/jwt_tool \
     && chmod +x /opt/jwt_tool/jwt_tool.py
+# jadx v1.5.1: APK → Java source decompiler for mobile-recon skill (requires default-jre-headless)
+RUN curl -fsSL "https://github.com/skylot/jadx/releases/download/v1.5.1/jadx-1.5.1.zip" \
+      -o /tmp/jadx.zip \
+    && unzip -q /tmp/jadx.zip -d /opt/jadx \
+    && chmod +x /opt/jadx/bin/jadx \
+    && ln -s /opt/jadx/bin/jadx /usr/local/bin/jadx \
+    && rm /tmp/jadx.zip \
+    && jadx --version
 # npm global tools for skill support
 RUN npm install -g wscat@5.0.0
 # trufflehog: secret scanner used by osint-recon and mobile-recon skills
