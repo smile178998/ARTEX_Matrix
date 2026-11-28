@@ -167,6 +167,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       arp-scan arping fping iproute2 netdiscover net-tools nfs-common \
       python3-impacket python3-paramiko python3-scapy rpcbind sqlite3 xxd \
       hashcat hydra john ncrack openssh-client ssh-audit sshpass \
+      libimage-exiftool-perl default-jre-headless apktool \
+      imagemagick binutils file \
     && rm -rf /var/lib/apt/lists/*
 # Python packages needed by agent-generated scripts
 RUN pip install --no-cache-dir --break-system-packages \
@@ -177,7 +179,35 @@ RUN pip install --no-cache-dir --break-system-packages \
       pyyaml==6.0.2 \
       jinja2==3.1.4 \
       colorama==0.4.6 \
-      tqdm==4.67.1
+      tqdm==4.67.1 \
+      python-docx==1.1.2 \
+      graphql-cop==0.9 \
+      flask-unsign==1.2.1
+# jwt_tool: JWT attack tool (not on PyPI, install from source)
+RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/jwt_tool \
+    && pip install --no-cache-dir --break-system-packages -r /opt/jwt_tool/requirements.txt \
+    && ln -s /opt/jwt_tool/jwt_tool.py /usr/local/bin/jwt_tool \
+    && chmod +x /opt/jwt_tool/jwt_tool.py
+# npm global tools for skill support
+RUN npm install -g wscat@5.0.0
+# trufflehog: secret scanner used by osint-recon and mobile-recon skills
+RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh \
+      | sh -s -- -b /usr/local/bin \
+    && trufflehog --version
+# interactsh-client v1.2.3: OOB callback server used by ssrf/deserialization/cors/oauth skills
+# dnsx v1.2.1: fast DNS resolver used by subdomain-takeover skill
+RUN set -eux; \
+    case "${TARGETARCH:-amd64}" in amd64) arch=amd64 ;; arm64) arch=arm64 ;; esac; \
+    curl -fsSL "https://github.com/projectdiscovery/interactsh/releases/download/v1.2.3/interactsh-client_1.2.3_linux_${arch}.zip" \
+      -o /tmp/ic.zip \
+    && unzip -q /tmp/ic.zip interactsh-client -d /usr/local/bin/ \
+    && chmod +x /usr/local/bin/interactsh-client \
+    && rm /tmp/ic.zip; \
+    curl -fsSL "https://github.com/projectdiscovery/dnsx/releases/download/v1.2.1/dnsx_1.2.1_linux_${arch}.zip" \
+      -o /tmp/dx.zip \
+    && unzip -q /tmp/dx.zip dnsx -d /usr/local/bin/ \
+    && chmod +x /usr/local/bin/dnsx \
+    && rm /tmp/dx.zip
 # Node 22 from the official nodejs.org tarball: bookworm's apt nodejs is 18,
 # Playwright requires >=20, and 20 is end-of-life. 22 matches the CI and release
 # workflows. Verified against a digest pinned here rather than against the fetched
