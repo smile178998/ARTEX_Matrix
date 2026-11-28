@@ -207,7 +207,18 @@ RUN set -eux; \
       -o /tmp/dx.zip \
     && unzip -q /tmp/dx.zip dnsx -d /usr/local/bin/ \
     && chmod +x /usr/local/bin/dnsx \
-    && rm /tmp/dx.zip
+    && rm /tmp/dx.zip; \
+    curl -fsSL "https://github.com/tomnomnom/gf/releases/download/v1.0.0/gf_1.0.0_linux_${arch}.tar.gz" \
+      -o /tmp/gf.tar.gz \
+    && tar -xzf /tmp/gf.tar.gz -C /usr/local/bin/ gf \
+    && chmod +x /usr/local/bin/gf \
+    && rm /tmp/gf.tar.gz; \
+    mkdir -p /root/.gf; \
+    curl -fsSL "https://raw.githubusercontent.com/tomnomnom/gf/master/examples/php-errors.json" -o /root/.gf/php-errors.json 2>/dev/null || true
+# gf PII patterns for pii-scan skill
+RUN mkdir -p /root/.gf \
+    && printf '{"flags":"-oP","pattern":"1[3-9]\\\\d{9}|[1-9]\\\\d{5}(19|20)\\\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\\\d|3[01])\\\\d{3}[\\\\dXx]|[a-zA-Z0-9._%+\\\\-]+@[a-zA-Z0-9.\\\\-]+\\\\.[a-zA-Z]{2,}|[EGD]\\\\d{8}"}\n' \
+      > /root/.gf/pii.json
 # Node 22 from the official nodejs.org tarball: bookworm's apt nodejs is 18,
 # Playwright requires >=20, and 20 is end-of-life. 22 matches the CI and release
 # workflows. Verified against a digest pinned here rather than against the fetched
