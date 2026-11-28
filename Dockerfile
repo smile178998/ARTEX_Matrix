@@ -188,10 +188,22 @@ RUN pip install --no-cache-dir --break-system-packages \
       elasticsearch==8.17.1 \
       google-cloud-storage==2.19.0 \
       reportlab==4.2.5 \
-      inql==5.0.1 \
-      ghauri==1.3.5 \
-      commix==3.9 \
       weevely==4.0.1
+# inql (GraphQL scanner): pip version varies; install from PyPI with fallback to source
+RUN pip install --no-cache-dir --break-system-packages inql 2>/dev/null || \
+    (git clone --depth 1 https://github.com/doyensec/inql /opt/inql \
+     && pip install --no-cache-dir --break-system-packages -r /opt/inql/requirements.txt \
+     && ln -s /opt/inql/inql/__main__.py /usr/local/bin/inql \
+     && chmod +x /opt/inql/inql/__main__.py) || true
+# ghauri: WAF-bypassing SQL injection tool
+RUN git clone --depth 1 https://github.com/r0oth3x49/ghauri /opt/ghauri \
+    && pip install --no-cache-dir --break-system-packages -r /opt/ghauri/requirements.txt \
+    && ln -sf /opt/ghauri/ghauri.py /usr/local/bin/ghauri \
+    && chmod +x /opt/ghauri/ghauri.py
+# commix: automated OS command injection exploitation
+RUN git clone --depth 1 https://github.com/commixproject/commix /opt/commix \
+    && ln -sf /opt/commix/commix.py /usr/local/bin/commix \
+    && chmod +x /opt/commix/commix.py
 # jwt_tool: JWT attack tool (not on PyPI, install from source)
 RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/jwt_tool \
     && pip install --no-cache-dir --break-system-packages -r /opt/jwt_tool/requirements.txt \
@@ -231,7 +243,12 @@ RUN set -eux; \
     && chmod +x /usr/local/bin/gf \
     && rm /tmp/gf.tar.gz; \
     mkdir -p /root/.gf; \
-    curl -fsSL "https://raw.githubusercontent.com/tomnomnom/gf/master/examples/php-errors.json" -o /root/.gf/php-errors.json 2>/dev/null || true; \
+    git clone --depth 1 https://github.com/tomnomnom/gf /tmp/gf-repo \
+    && cp /tmp/gf-repo/examples/*.json /root/.gf/ 2>/dev/null \
+    && rm -rf /tmp/gf-repo; \
+    git clone --depth 1 https://github.com/1ndianl33t/Gf-Patterns /tmp/gf-extra \
+    && cp /tmp/gf-extra/*.json /root/.gf/ 2>/dev/null || true \
+    && rm -rf /tmp/gf-extra; \
     case "${TARGETARCH:-amd64}" in \
       amd64) FB_ARCH=x86_64 ;; \
       arm64) FB_ARCH=aarch64 ;; \
