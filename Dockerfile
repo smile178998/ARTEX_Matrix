@@ -1,8 +1,8 @@
-# syntax=docker/dockerfile:1
+﻿# syntax=docker/dockerfile:1
 #
 # Multi-stage build: `docker compose up -d --build` (or `docker build .`) produces
 # the complete image from source. No prebuilt binary in the build context is needed,
-# so a fresh `git clone` builds — dist/ is git-ignored and is no longer required.
+# so a fresh `git clone` builds 鈥?dist/ is git-ignored and is no longer required.
 #
 #   frontend (web) -> Go binary with embedded UI (build) -> runtime image
 #
@@ -136,7 +136,7 @@ RUN set -eux; \
 # -------------------------------------------------------- nuclei templates ---
 # nuclei ships no templates in the binary: on first run it clones
 # projectdiscovery/nuclei-templates into $HOME/nuclei-templates. Where the process
-# cannot reach github.com that install fails softly — it logs "nuclei-templates are
+# cannot reach github.com that install fails softly 鈥?it logs "nuclei-templates are
 # not installed, installing...", then "no templates found in path", and exits 0, so a
 # scan starts with an empty template set and looks like a broken tool. That is the
 # normal case behind an egress allowlist, and the case for every agent-run scan: the
@@ -233,7 +233,7 @@ ARG BBOT_VERSION=3.0.2
 # arm64: bbot's Chrome and retirejs's Node are x86-64; use native builds.
 RUN set -eux; \
     python -m venv /opt/bbot; \
-    /opt/bbot/bin/pip install --no-cache-dir "bbot==${BBOT_VERSION}"; \
+    /opt/bbot/bin/pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple "bbot==${BBOT_VERSION}"; \
     ln -s /opt/bbot/bin/bbot /usr/local/bin/bbot; \
     if [ "${TARGETARCH:-amd64}" = "arm64" ]; then \
       apt-get update; \
@@ -282,7 +282,7 @@ WORKDIR /app
 # Binary compiled from source in the build stage above.
 COPY --from=build /out/artex /app/artex
 # Daemon startup script: relaunches the process after a crash and forwards SIGTERM
-# to artex — docker stop only signals PID 1; without forwarding, artex never receives it,
+# to artex 鈥?docker stop only signals PID 1; without forwarding, artex never receives it,
 # cannot shut down gracefully, and is hard-killed by SIGKILL after 10 seconds.
 COPY start.sh /app/start.sh
 RUN chmod +x /app/artex /app/start.sh && mkdir -p -m 0700 /app/keys \
@@ -297,3 +297,4 @@ VOLUME ["/app/data", "/app/keys"]
 EXPOSE 8787 8788
 ENTRYPOINT ["/app/start.sh"]
 CMD ["-addr", ":8787", "-proxy", ":8788"]
+
