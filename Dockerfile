@@ -2,7 +2,7 @@
 #
 # Multi-stage build: `docker compose up -d --build` (or `docker build .`) produces
 # the complete image from source. No prebuilt binary in the build context is needed,
-# so a fresh `git clone` builds 鈥?dist/ is git-ignored and is no longer required.
+# so a fresh `git clone` builds �?dist/ is git-ignored and is no longer required.
 #
 #   frontend (web) -> Go binary with embedded UI (build) -> runtime image
 #
@@ -136,7 +136,7 @@ RUN set -eux; \
 # -------------------------------------------------------- nuclei templates ---
 # nuclei ships no templates in the binary: on first run it clones
 # projectdiscovery/nuclei-templates into $HOME/nuclei-templates. Where the process
-# cannot reach github.com that install fails softly 鈥?it logs "nuclei-templates are
+# cannot reach github.com that install fails softly �?it logs "nuclei-templates are
 # not installed, installing...", then "no templates found in path", and exits 0, so a
 # scan starts with an empty template set and looks like a broken tool. That is the
 # normal case behind an egress allowlist, and the case for every agent-run scan: the
@@ -209,7 +209,7 @@ RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/jwt_tool \
     && pip install --no-cache-dir --break-system-packages -r /opt/jwt_tool/requirements.txt \
     && ln -s /opt/jwt_tool/jwt_tool.py /usr/local/bin/jwt_tool \
     && chmod +x /opt/jwt_tool/jwt_tool.py
-# jadx v1.5.1: APK → Java source decompiler for mobile-recon skill (requires default-jre-headless)
+# jadx v1.5.1: APK �� Java source decompiler for mobile-recon skill (requires default-jre-headless)
 RUN curl -fsSL "https://github.com/skylot/jadx/releases/download/v1.5.1/jadx-1.5.1.zip" \
       -o /tmp/jadx.zip \
     && unzip -q /tmp/jadx.zip -d /opt/jadx \
@@ -217,8 +217,6 @@ RUN curl -fsSL "https://github.com/skylot/jadx/releases/download/v1.5.1/jadx-1.5
     && ln -s /opt/jadx/bin/jadx /usr/local/bin/jadx \
     && rm /tmp/jadx.zip \
     && jadx --version
-# npm global tools for skill support
-RUN npm install -g wscat@5.0.0
 # trufflehog: secret scanner used by osint-recon and mobile-recon skills
 RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh \
       | sh -s -- -b /usr/local/bin \
@@ -289,6 +287,8 @@ RUN set -eux; \
     tar -xJf "/tmp/$asset" -C /usr/local --strip-components=1 --no-same-owner; \
     rm -f "/tmp/$asset"; \
     node --version; npm --version
+# npm global tools for skill support (Node.js must be installed first)
+RUN npm install -g wscat@5.0.0
 # Pinned, checksum-verified recon binaries and the sqlmap checkout from the tools stage,
 # plus the baked nuclei template set (see the tools stage for why it is baked).
 COPY --from=tools /out/ /usr/local/bin/
@@ -371,7 +371,7 @@ WORKDIR /app
 # Binary compiled from source in the build stage above.
 COPY --from=build /out/artex /app/artex
 # Daemon startup script: relaunches the process after a crash and forwards SIGTERM
-# to artex 鈥?docker stop only signals PID 1; without forwarding, artex never receives it,
+# to artex �?docker stop only signals PID 1; without forwarding, artex never receives it,
 # cannot shut down gracefully, and is hard-killed by SIGKILL after 10 seconds.
 COPY start.sh /app/start.sh
 RUN chmod +x /app/artex /app/start.sh && mkdir -p -m 0700 /app/keys \
