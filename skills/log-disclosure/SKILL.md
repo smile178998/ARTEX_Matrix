@@ -299,13 +299,55 @@ except: pass
 " 2>/dev/null
 ```
 
+## Phase 8: feroxbuster — recursive content discovery for deep log/debug paths
+
+```bash
+TARGET="https://target.example.com"
+SESSION="<your-session-cookie>"
+
+# feroxbuster is better than ffuf for recursive discovery
+# It automatically crawls sub-directories and finds nested actuator/debug paths
+
+# Deep recursive scan for debug and log paths
+feroxbuster -u "${TARGET}" \
+    -H "Cookie: session=${SESSION}" \
+    -w /usr/share/wordlists/dirb/common.txt \
+    --depth 3 \
+    --filter-status 404,400 \
+    --filter-size 0 \
+    --smart \
+    --no-state \
+    -t 10 \
+    -q \
+    2>/dev/null | grep -iE "log|debug|trace|actuator|diagnostic|status|health|info|metrics|env|config"
+
+# Target-specific: scan for Spring Boot Actuator sub-paths
+feroxbuster -u "${TARGET}/actuator" \
+    -H "Cookie: session=${SESSION}" \
+    --depth 2 \
+    --filter-status 404 \
+    -t 10 \
+    -q 2>/dev/null
+
+# PHP debug paths
+feroxbuster -u "${TARGET}" \
+    -H "Cookie: session=${SESSION}" \
+    -w /usr/share/wordlists/dirb/common.txt \
+    --extensions php \
+    --depth 2 \
+    --filter-status 404 \
+    -t 10 \
+    -q 2>/dev/null | grep -iE "phpinfo|info\.php|test\.php|debug|log"
+```
+
 ## Tools
 
 | Tool | Use | Notes |
 |------|-----|-------|
 | curl | Endpoint probing, header injection | Always available |
+| feroxbuster | Recursive content discovery for nested debug paths | Available after rebuild |
 | nuclei | Debug endpoint templates, exposed panel detection | `nuclei -t exposures/ -t misconfiguration/` |
-| ffuf | Fuzzing debug/log paths | Available in image |
+| ffuf | Fuzzing specific debug/log path segments | Available in image |
 | trufflehog | Scan JS bundles for hardcoded secrets in source | Available after rebuild |
 
 ## Completion self-check

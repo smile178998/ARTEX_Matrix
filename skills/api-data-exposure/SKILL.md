@@ -331,11 +331,66 @@ for field in PROBE_FIELDS:
 PYEOF
 ```
 
+## Phase 8: Arjun — automated hidden parameter discovery
+
+```bash
+TARGET="https://target.example.com"
+SESSION="<your-session-cookie>"
+
+# arjun discovers hidden GET/POST parameters the API accepts
+# Tests thousands of parameter names and detects by response difference
+
+# Scan user endpoint for hidden params
+arjun -u "${TARGET}/api/user/me" \
+    --headers "Cookie: session=${SESSION}" \
+    -m GET \
+    --stable \
+    -t 5 2>/dev/null
+
+# Scan with POST body
+arjun -u "${TARGET}/api/users" \
+    --headers "Cookie: session=${SESSION}" \
+    -m POST \
+    -T 5 2>/dev/null
+
+# Focus on PII expansion params (custom wordlist)
+cat > /tmp/pii_params.txt << 'EOF'
+fields
+include
+expand
+embed
+select
+attributes
+with
+full
+detailed
+verbose
+raw
+admin
+internal
+debug
+v
+format
+all
+extra
+extended
+hidden
+private
+sensitive
+EOF
+
+arjun -u "${TARGET}/api/user/me" \
+    --headers "Cookie: session=${SESSION}" \
+    -m GET \
+    -w /tmp/pii_params.txt 2>/dev/null
+```
+
 ## Tools
 
 | Tool | Use | Notes |
 |------|-----|-------|
 | curl + jq | Parameter testing and response comparison | Always available |
+| arjun | Automated hidden parameter discovery | Available after rebuild |
 | python3 | JSON flattening, field analysis, differential comparison | Always available |
 | ffuf | Fuzzing expand/include parameter values | Available in image |
 | nuclei | API exposure templates | `nuclei -t exposures/apis/` |

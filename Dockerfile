@@ -163,7 +163,7 @@ ARG TARGETARCH
 # Common tools: ripgrep / curl / vim, plus a set of recon staples (add/remove as needed).
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates ripgrep curl wget vim git jq unzip xz-utils \
-      dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap \
+      dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap redis-tools \
       arp-scan arping fping iproute2 netdiscover net-tools nfs-common \
       python3-impacket python3-paramiko python3-scapy rpcbind sqlite3 xxd \
       hashcat hydra john ncrack openssh-client ssh-audit sshpass \
@@ -182,7 +182,11 @@ RUN pip install --no-cache-dir --break-system-packages \
       tqdm==4.67.1 \
       python-docx==1.1.2 \
       graphql-cop==0.9 \
-      flask-unsign==1.2.1
+      flask-unsign==1.2.1 \
+      arjun==2.2.1 \
+      boto3==1.35.99 \
+      elasticsearch==8.17.1 \
+      google-cloud-storage==2.19.0
 # jwt_tool: JWT attack tool (not on PyPI, install from source)
 RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/jwt_tool \
     && pip install --no-cache-dir --break-system-packages -r /opt/jwt_tool/requirements.txt \
@@ -214,7 +218,21 @@ RUN set -eux; \
     && chmod +x /usr/local/bin/gf \
     && rm /tmp/gf.tar.gz; \
     mkdir -p /root/.gf; \
-    curl -fsSL "https://raw.githubusercontent.com/tomnomnom/gf/master/examples/php-errors.json" -o /root/.gf/php-errors.json 2>/dev/null || true
+    curl -fsSL "https://raw.githubusercontent.com/tomnomnom/gf/master/examples/php-errors.json" -o /root/.gf/php-errors.json 2>/dev/null || true; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64) FB_ARCH=x86_64 ;; \
+      arm64) FB_ARCH=aarch64 ;; \
+    esac; \
+    curl -fsSL "https://github.com/epi052/feroxbuster/releases/download/v2.10.4/feroxbuster_linux_${FB_ARCH}.zip" \
+      -o /tmp/fb.zip \
+    && unzip -q /tmp/fb.zip feroxbuster -d /usr/local/bin/ \
+    && chmod +x /usr/local/bin/feroxbuster \
+    && rm /tmp/fb.zip; \
+    curl -fsSL "https://github.com/lc/gau/releases/download/v2.2.4/gau_2.2.4_linux_${arch}.tar.gz" \
+      -o /tmp/gau.tar.gz \
+    && tar -xzf /tmp/gau.tar.gz -C /usr/local/bin/ gau \
+    && chmod +x /usr/local/bin/gau \
+    && rm /tmp/gau.tar.gz
 # gf PII patterns for pii-scan skill
 RUN mkdir -p /root/.gf \
     && printf '{"flags":"-oP","pattern":"1[3-9]\\\\d{9}|[1-9]\\\\d{5}(19|20)\\\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\\\d|3[01])\\\\d{3}[\\\\dXx]|[a-zA-Z0-9._%+\\\\-]+@[a-zA-Z0-9.\\\\-]+\\\\.[a-zA-Z]{2,}|[EGD]\\\\d{8}"}\n' \
