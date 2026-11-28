@@ -181,15 +181,14 @@ RUN pip install --no-cache-dir --break-system-packages \
       colorama==0.4.6 \
       tqdm==4.67.1 \
       python-docx==1.1.2 \
-      flask-unsign==1.2.1 \
-      arjun==2.2.1 \
       boto3==1.35.99 \
       elasticsearch==8.17.1 \
       google-cloud-storage==2.19.0 \
-      reportlab==4.2.5 \
-      weevely==4.0.1
+      reportlab==4.2.5
 # graphql-cop: GraphQL security audit tool (version varies on PyPI)
 RUN pip install --no-cache-dir --break-system-packages graphql-cop 2>/dev/null || true
+# pentest tools with uncertain PyPI version pins — install without pin, non-fatal
+RUN pip install --no-cache-dir --break-system-packages flask-unsign arjun weevely 2>/dev/null || true
 # inql (GraphQL scanner): pip version varies; install from PyPI with fallback to source
 RUN pip install --no-cache-dir --break-system-packages inql 2>/dev/null || \
     (git clone --depth 1 https://github.com/doyensec/inql /opt/inql \
