@@ -261,8 +261,7 @@ RUN set -eux; \
     && rm /tmp/gau.tar.gz
 # gf PII patterns for pii-scan skill
 RUN mkdir -p /root/.gf \
-    && printf '{"flags":"-oP","pattern":"1[3-9]\\\\d{9}|[1-9]\\\\d{5}(19|20)\\\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\\\d|3[01])\\\\d{3}[\\\\dXx]|[a-zA-Z0-9._%+\\\\-]+@[a-zA-Z0-9.\\\\-]+\\\\.[a-zA-Z]{2,}|[EGD]\\\\d{8}"}\n' \
-      > /root/.gf/pii.json
+    && python3 -c "import json; d={'flags':'-oP','pattern':r'1[3-9]\d{9}|[1-9]\d{5}(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx]|[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}|[EGD]\d{8}'}; open('/root/.gf/pii.json','w').write(json.dumps(d))"
 # Node 22 from the official nodejs.org tarball: bookworm's apt nodejs is 18,
 # Playwright requires >=20, and 20 is end-of-life. 22 matches the CI and release
 # workflows. Verified against a digest pinned here rather than against the fetched
