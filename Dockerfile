@@ -195,11 +195,9 @@ RUN pip install --no-cache-dir --break-system-packages inql 2>/dev/null || \
      && pip install --no-cache-dir --break-system-packages -r /opt/inql/requirements.txt \
      && ln -s /opt/inql/inql/__main__.py /usr/local/bin/inql \
      && chmod +x /opt/inql/inql/__main__.py) || true
-# ghauri: WAF-bypassing SQL injection tool
+# ghauri: WAF-bypassing SQL injection tool (package install creates entry point)
 RUN git clone --depth 1 https://github.com/r0oth3x49/ghauri /opt/ghauri \
-    && pip install --no-cache-dir --break-system-packages -r /opt/ghauri/requirements.txt \
-    && ln -sf /opt/ghauri/ghauri.py /usr/local/bin/ghauri \
-    && chmod +x /opt/ghauri/ghauri.py
+    && pip install --no-cache-dir --break-system-packages /opt/ghauri
 # commix: automated OS command injection exploitation
 RUN git clone --depth 1 https://github.com/commixproject/commix /opt/commix \
     && ln -sf /opt/commix/commix.py /usr/local/bin/commix \
