@@ -1,8 +1,8 @@
-# syntax=docker/dockerfile:1
+﻿# syntax=docker/dockerfile:1
 #
 # Multi-stage build: `docker compose up -d --build` (or `docker build .`) produces
 # the complete image from source. No prebuilt binary in the build context is needed,
-# so a fresh `git clone` builds — dist/ is git-ignored and is no longer required.
+# so a fresh `git clone` builds 鈥?dist/ is git-ignored and is no longer required.
 #
 #   frontend (web) -> Go binary with embedded UI (build) -> runtime image
 #
@@ -141,7 +141,7 @@ RUN set -eux; \
 # -------------------------------------------------------- nuclei templates ---
 # nuclei ships no templates in the binary: on first run it clones
 # projectdiscovery/nuclei-templates into $HOME/nuclei-templates. Where the process
-# cannot reach github.com that install fails softly — it logs "nuclei-templates are
+# cannot reach github.com that install fails softly 鈥?it logs "nuclei-templates are
 # not installed, installing...", then "no templates found in path", and exits 0, so a
 # scan starts with an empty template set and looks like a broken tool. That is the
 # normal case behind an egress allowlist, and the case for every agent-run scan: the
@@ -172,6 +172,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       arp-scan arping fping iproute2 netdiscover net-tools nfs-common \
       python3-impacket python3-paramiko python3-scapy rpcbind sqlite3 xxd \
       hashcat hydra john ncrack openssh-client ssh-audit sshpass \
+      libimage-exiftool-perl default-jre-headless apktool \
+      imagemagick binutils file libxml2-utils poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 # Python packages needed by agent-generated scripts
 RUN pip install --no-cache-dir --break-system-packages \
@@ -182,7 +184,89 @@ RUN pip install --no-cache-dir --break-system-packages \
       pyyaml==6.0.2 \
       jinja2==3.1.4 \
       colorama==0.4.6 \
-      tqdm==4.67.1
+      tqdm==4.67.1 \
+      python-docx==1.1.2 \
+      boto3==1.35.99 \
+      elasticsearch==8.17.1 \
+      google-cloud-storage==2.19.0 \
+      reportlab==4.2.5
+# graphql-cop: GraphQL security audit tool
+RUN pip install --no-cache-dir --break-system-packages graphql-cop 2>/dev/null || true
+# pentest tools without stable PyPI version pins -- non-fatal
+RUN pip install --no-cache-dir --break-system-packages flask-unsign arjun weevely 2>/dev/null || true
+# inql: GraphQL scanner (PyPI with fallback to source)
+RUN pip install --no-cache-dir --break-system-packages inql 2>/dev/null || \
+    (git clone --depth 1 https://github.com/doyensec/inql /opt/inql \
+     && pip install --no-cache-dir --break-system-packages -r /opt/inql/requirements.txt \
+     && ln -s /opt/inql/inql/__main__.py /usr/local/bin/inql \
+     && chmod +x /opt/inql/inql/__main__.py) || true
+# ghauri: WAF-bypassing SQL injection tool (install via pip from local clone)
+RUN git clone --depth 1 https://github.com/r0oth3x49/ghauri /opt/ghauri \
+    && pip install --no-cache-dir --break-system-packages /opt/ghauri
+# commix: automated OS command injection exploitation
+RUN git clone --depth 1 https://github.com/commixproject/commix /opt/commix \
+    && ln -sf /opt/commix/commix.py /usr/local/bin/commix \
+    && chmod +x /opt/commix/commix.py
+# jwt_tool: JWT attack tool (not on PyPI, install from source)
+RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/jwt_tool \
+    && pip install --no-cache-dir --break-system-packages -r /opt/jwt_tool/requirements.txt \
+    && ln -s /opt/jwt_tool/jwt_tool.py /usr/local/bin/jwt_tool \
+    && chmod +x /opt/jwt_tool/jwt_tool.py
+# jadx v1.5.1: APK / Java source decompiler for mobile-recon skill
+RUN curl -fsSL "https://github.com/skylot/jadx/releases/download/v1.5.1/jadx-1.5.1.zip" \
+      -o /tmp/jadx.zip \
+    && unzip -q /tmp/jadx.zip -d /opt/jadx \
+    && chmod +x /opt/jadx/bin/jadx \
+    && ln -s /opt/jadx/bin/jadx /usr/local/bin/jadx \
+    && rm /tmp/jadx.zip \
+    && jadx --version
+# trufflehog: secret scanner used by osint-recon and mobile-recon skills
+RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh \
+      | sh -s -- -b /usr/local/bin \
+    && trufflehog --version
+# interactsh-client v1.2.3, dnsx v1.2.1, gf, feroxbuster v2.10.4, gau v2.2.4
+RUN set -eux; \
+    case "${TARGETARCH:-amd64}" in amd64) arch=amd64 ;; arm64) arch=arm64 ;; esac; \
+    curl -fsSL "https://github.com/projectdiscovery/interactsh/releases/download/v1.2.3/interactsh-client_1.2.3_linux_${arch}.zip" \
+      -o /tmp/ic.zip \
+    && unzip -q /tmp/ic.zip interactsh-client -d /usr/local/bin/ \
+    && chmod +x /usr/local/bin/interactsh-client \
+    && rm /tmp/ic.zip; \
+    curl -fsSL "https://github.com/projectdiscovery/dnsx/releases/download/v1.2.1/dnsx_1.2.1_linux_${arch}.zip" \
+      -o /tmp/dx.zip \
+    && unzip -q /tmp/dx.zip dnsx -d /usr/local/bin/ \
+    && chmod +x /usr/local/bin/dnsx \
+    && rm /tmp/dx.zip; \
+    curl -fsSL "https://github.com/tomnomnom/gf/releases/download/v1.0.0/gf_1.0.0_linux_${arch}.tar.gz" \
+      -o /tmp/gf.tar.gz \
+    && tar -xzf /tmp/gf.tar.gz -C /usr/local/bin/ gf \
+    && chmod +x /usr/local/bin/gf \
+    && rm /tmp/gf.tar.gz; \
+    mkdir -p /root/.gf; \
+    git clone --depth 1 https://github.com/tomnomnom/gf /tmp/gf-repo \
+    && cp /tmp/gf-repo/examples/*.json /root/.gf/ 2>/dev/null || true \
+    && rm -rf /tmp/gf-repo; \
+    git clone --depth 1 https://github.com/1ndianl33t/Gf-Patterns /tmp/gf-extra \
+    && cp /tmp/gf-extra/*.json /root/.gf/ 2>/dev/null || true \
+    && rm -rf /tmp/gf-extra; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64) FB_ARCH=x86_64 ;; \
+      arm64) FB_ARCH=aarch64 ;; \
+    esac; \
+    curl -fsSL "https://github.com/epi052/feroxbuster/releases/download/v2.10.4/feroxbuster_linux_${FB_ARCH}.zip" \
+      -o /tmp/fb.zip \
+    && unzip -q /tmp/fb.zip feroxbuster -d /usr/local/bin/ \
+    && chmod +x /usr/local/bin/feroxbuster \
+    && rm /tmp/fb.zip; \
+    curl -fsSL "https://github.com/lc/gau/releases/download/v2.2.4/gau_2.2.4_linux_${arch}.tar.gz" \
+      -o /tmp/gau.tar.gz \
+    && tar -xzf /tmp/gau.tar.gz -C /usr/local/bin/ gau \
+    && chmod +x /usr/local/bin/gau \
+    && rm /tmp/gau.tar.gz
+# gf PII patterns for pii-scan skill
+RUN mkdir -p /root/.gf \
+    && python3 -c "import json; d={'flags':'-oP','pattern':r'1[3-9]\d{9}|[1-9]\d{5}(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx]|[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}|[EGD]\d{8}'}; print(json.dumps(d))" \
+      > /root/.gf/pii.json
 # Node 22 from the official nodejs.org tarball: bookworm's apt nodejs is 18,
 # Playwright requires >=20, and 20 is end-of-life. 22 matches the CI and release
 # workflows. Verified against a digest pinned here rather than against the fetched
@@ -205,6 +289,8 @@ RUN set -eux; \
     tar -xJf "/tmp/$asset" -C /usr/local --strip-components=1 --no-same-owner; \
     rm -f "/tmp/$asset"; \
     node --version; npm --version
+# wscat: WebSocket client used by websocket-related skills
+RUN npm install -g wscat
 # Pinned, checksum-verified recon binaries and the sqlmap checkout from the tools stage,
 # plus the baked nuclei template set (see the tools stage for why it is baked).
 COPY --from=tools /out/ /usr/local/bin/
@@ -302,7 +388,7 @@ RUN groupadd --gid 10001 artex-exec \
 # Binary compiled from source in the build stage above.
 COPY --from=build /out/artex /app/artex
 # Daemon startup script: relaunches the process after a crash and forwards SIGTERM
-# to artex — docker stop only signals PID 1; without forwarding, artex never receives it,
+# to artex 鈥?docker stop only signals PID 1; without forwarding, artex never receives it,
 # cannot shut down gracefully, and is hard-killed by SIGKILL after 10 seconds.
 COPY start.sh /app/start.sh
 RUN chmod 0711 /app \
@@ -326,3 +412,5 @@ VOLUME ["/app/data", "/app/keys"]
 EXPOSE 8787 8788
 ENTRYPOINT ["/app/start.sh"]
 CMD ["-addr", ":8787", "-proxy", ":8788"]
+
+
