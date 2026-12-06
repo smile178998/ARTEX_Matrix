@@ -1,4 +1,4 @@
-# Domain suffixes always allowed for the ARTEX container (a suffix covers all subdomains).
+﻿# Domain suffixes always allowed for the ARTEX container (a suffix covers all subdomains).
 # Resolved IPs are added to the allowlist automatically. Reload: docker compose restart egress-guard
 
 # --- LLM providers (keep only the one you use) ---
@@ -43,3 +43,16 @@ oast.site
 oast.online
 oast.fun
 oast.me
+
+# --- Custom tools (added skills) ---
+# trufflehog: secret scanner
+trufflesecurity.com
+# gau: get all URLs (Common Crawl index)
+index.commoncrawl.org
+commoncrawl.org
+# shodan: internet-wide scan data
+api.shodan.io
+mcp.shodan.io
+# interact.sh: interactsh OOB callback
+interact.sh
+app.interactsh.com
